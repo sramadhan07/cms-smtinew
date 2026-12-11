@@ -180,7 +180,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=20') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=21') ?>">
 </head>
 <body style="--kmp-navy: <?= esc($identity['primary_color']) ?>; --blue: <?= esc($identity['primary_color']) ?>; --green: <?= esc($identity['accent_color']) ?>;">
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
@@ -226,6 +226,9 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 
   <!-- KANAN: Tombol SPMB animasi -->
   <div class="nav-right">
+    <button type="button" class="nav-menu-toggle" id="navMenuToggle" aria-expanded="false" aria-controls="navMenu" aria-label="Buka menu navigasi">
+      <?= $svg('menu') ?>
+    </button>
     <a href="<?= base_url('spmb') ?>" class="btn-nav-spmb" aria-label="Informasi SPMB">
       <span class="dot"></span>
       <span class="lbl">SPMB</span>
@@ -285,5 +288,5 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-<script src="<?= base_url('assets/js/site.js?v=10') ?>"></script>
+<script src="<?= base_url('assets/js/site.js?v=11') ?>"></script>
 </body></html>

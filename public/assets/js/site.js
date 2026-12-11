@@ -205,6 +205,29 @@
     });
   }
 
+  var navMenuToggle = d.getElementById('navMenuToggle');
+  var navCenter = d.querySelector('.nav-center');
+  if (navMenuToggle && navCenter) {
+    var closeCompactMenu = function () {
+      navCenter.classList.remove('compact-open');
+      navMenuToggle.setAttribute('aria-expanded', 'false');
+    };
+    navMenuToggle.addEventListener('click', function () {
+      var opening = !navCenter.classList.contains('compact-open');
+      navCenter.classList.toggle('compact-open', opening);
+      navMenuToggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+    d.addEventListener('click', function (event) {
+      if (!navCenter.contains(event.target) && !navMenuToggle.contains(event.target)) closeCompactMenu();
+    });
+    d.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeCompactMenu();
+    });
+    navCenter.addEventListener('click', function (event) {
+      if (event.target.closest('a')) closeCompactMenu();
+    });
+  }
+
   // Bottom sheet menu (mobile)
   var sh = d.getElementById('sheet'), op = d.getElementById('sheetOpen'), pn = d.getElementById('sheetPanel'), gr = d.getElementById('sheetGrab');
   if (sh && op) {
