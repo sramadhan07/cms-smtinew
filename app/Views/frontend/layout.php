@@ -180,7 +180,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=19') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=20') ?>">
 </head>
 <body style="--kmp-navy: <?= esc($identity['primary_color']) ?>; --blue: <?= esc($identity['primary_color']) ?>; --green: <?= esc($identity['accent_color']) ?>;">
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
@@ -203,15 +203,16 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
   <div class="nav-center">
     <ul id="navMenu">
       <li class="nav-pill-indicator" id="navIndicator" aria-hidden="true"></li>
-      <li><a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>">Beranda</a></li>
+      <li><a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>"<?= $isHome ? ' aria-current="page"' : '' ?>>Beranda</a></li>
       <?php foreach ($navLinks as $p): ?>
-        <li><a href="<?= esc($p['href']) ?>" class="<?= $p['path'] !== '' && $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a></li>
+        <?php $isLinkActive = $p['path'] !== '' && $currentUri === $p['path']; ?>
+        <li><a href="<?= esc($p['href']) ?>" class="<?= $isLinkActive ? 'active' : '' ?>"<?= $isLinkActive ? ' aria-current="page"' : '' ?><?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a></li>
       <?php endforeach; ?>
-      <li><a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>">Berita</a></li>
+      <li><a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>"<?= $isNews ? ' aria-current="page"' : '' ?>>Berita</a></li>
       <?php foreach ($navigationGroups as $groupIndex => $group): ?>
       <?php $groupId = 'navigationSubmenu' . $groupIndex; ?>
       <li class="nav-dropdown">
-        <button type="button" class="nav-dropdown-toggle<?= $isNavigationGroupActive($group) ? ' active' : '' ?>" aria-expanded="false" aria-controls="<?= esc($groupId) ?>"><?= esc($group['title']) ?> <span aria-hidden="true">⌄</span></button>
+        <button type="button" class="nav-dropdown-toggle<?= $isNavigationGroupActive($group) ? ' active' : '' ?>" aria-expanded="false" aria-controls="<?= esc($groupId) ?>"<?= $isNavigationGroupActive($group) ? ' aria-current="page"' : '' ?>><?= esc($group['title']) ?> <span aria-hidden="true">⌄</span></button>
         <ul class="nav-dropdown-panel" id="<?= esc($groupId) ?>" aria-label="<?= esc('Submenu ' . $group['title']) ?>">
           <?php foreach ($group['children'] as $child): ?>
             <li><a href="<?= esc($child['href']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a></li>
@@ -219,7 +220,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
         </ul>
       </li>
       <?php endforeach; ?>
-      <li><a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>">PPID</a></li>
+      <li><a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>"<?= $isPpid ? ' aria-current="page"' : '' ?>>PPID</a></li>
     </ul>
   </div>
 

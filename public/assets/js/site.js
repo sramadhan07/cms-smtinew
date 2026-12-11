@@ -173,7 +173,7 @@
       ind.style.width = a.offsetWidth + 'px';
       ind.style.transform = 'translateX(' + a.offsetLeft + 'px)';
       ind.style.opacity = 1;
-      ind.classList.toggle('hv', !!h && a !== act);
+      ind.classList.toggle('hv', !!h);
       links.forEach(function (l) { l.classList.toggle('lit', l === a); });
     };
     var rest = function () { go(act, false); };
