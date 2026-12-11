@@ -68,13 +68,19 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     $routes->post('sdm/(:segment)/(:num)/update', 'Admin\StaffDirectory::update/$1/$2', ['filter' => 'permission:school_profile.edit']);
     $routes->post('sdm/(:segment)/(:num)/delete', 'Admin\StaffDirectory::delete/$1/$2', ['filter' => 'permission:school_profile.delete']);
 
-    // Tampilan
+    // Tampilan dan navigasi
     $routes->get('appearance/slides', 'Admin\HeroSlider::index', ['filter' => 'permission:appearance.view']);
     $routes->get('appearance/slides/create', 'Admin\HeroSlider::create', ['filter' => 'permission:appearance.create']);
     $routes->post('appearance/slides/store', 'Admin\HeroSlider::store', ['filter' => 'permission:appearance.create']);
     $routes->get('appearance/slides/(:num)/edit', 'Admin\HeroSlider::edit/$1', ['filter' => 'permission:appearance.edit']);
     $routes->post('appearance/slides/(:num)/update', 'Admin\HeroSlider::update/$1', ['filter' => 'permission:appearance.edit']);
     $routes->post('appearance/slides/(:num)/delete', 'Admin\HeroSlider::delete/$1', ['filter' => 'permission:appearance.delete']);
+    $routes->get('navigation', 'Admin\Navigation::index', ['filter' => 'permission:navigation.view']);
+    $routes->get('navigation/create', 'Admin\Navigation::create', ['filter' => 'permission:navigation.create']);
+    $routes->post('navigation/store', 'Admin\Navigation::store', ['filter' => 'permission:navigation.create']);
+    $routes->get('navigation/(:num)/edit', 'Admin\Navigation::edit/$1', ['filter' => 'permission:navigation.edit']);
+    $routes->post('navigation/(:num)/update', 'Admin\Navigation::update/$1', ['filter' => 'permission:navigation.edit']);
+    $routes->post('navigation/(:num)/delete', 'Admin\Navigation::delete/$1', ['filter' => 'permission:navigation.delete']);
     $routes->get('appearance/identity', 'Admin\SiteIdentity::index', ['filter' => 'permission:appearance.view']);
     $routes->post('appearance/identity', 'Admin\SiteIdentity::update', ['filter' => 'permission:appearance.edit']);
 

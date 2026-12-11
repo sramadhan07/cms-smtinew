@@ -40,8 +40,9 @@ $M = [
         ['Info PPDB', 'megaphone', null, 'services.view', [
             $S('Alur & Informasi', 'ppdb-alur-informasi', 'services.view'), $S('Brosur Digital', 'ppdb-brosur-digital', 'services.view')]],
     ],
-    'Tampilan' => [
+    'Tampilan & Navigasi' => [
         ['Hero Slider', 'card-image', 'admin/appearance/slides', 'appearance.view'],
+        ['Menu Navigasi', 'list-nested', 'admin/navigation', 'navigation.view'],
         ['Identitas Visual', 'palette', 'admin/appearance/identity', 'appearance.view'],
     ],
     'Interaksi & SEO' => [
