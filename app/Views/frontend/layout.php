@@ -49,7 +49,7 @@ $desc = $desc ?? 'SMK SMTI Banda Aceh membekali siswa dengan kompetensi teknolog
 <body style="--kmp-navy: <?= esc($identity['primary_color']) ?>; --blue: <?= esc($identity['primary_color']) ?>; --green: <?= esc($identity['accent_color']) ?>;">
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
 
-<?= $this->include('frontend/navigasi', [
+<?= view('frontend/navigasi', [
     'identity' => $identity,
     'logoImageUrl' => $logoImageUrl,
 ]) ?>
