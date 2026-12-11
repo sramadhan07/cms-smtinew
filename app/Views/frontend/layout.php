@@ -1,13 +1,145 @@
 <?php
 helper('site');
 $now = date('Y-m-d H:i:s');
+$identity = [
+    'school_name' => 'SMK SMTI',
+    'location_name' => 'BANDA ACEH',
+    'logo_mark' => 'SMTI',
+    'logo_image_url' => '',
+    'primary_color' => '#003366',
+    'accent_color' => '#009b4d',
+];
 try {
-    $navPages = db_connect()->table('pages')->select('title, slug')->where('status', 'publish')->where('parent_id', null)
-        ->where('published_at <=', $now)->orderBy('sort_order')->orderBy('title')->limit(5)->get()->getResultArray();
+    $db = db_connect();
+    if ($db->tableExists('settings')) {
+        $settings = $db->table('settings')->select('setting_key, setting_value')
+            ->whereIn('setting_key', array_keys($identity))->get()->getResultArray();
+        foreach ($settings as $setting) {
+            $identity[$setting['setting_key']] = (string) $setting['setting_value'];
+        }
+    }
 } catch (\Throwable $e) {
-    $navPages = [];
+    log_message('warning', 'Public site identity settings could not be loaded: {0}', [$e->getMessage()]);
 }
-$full = ($title ?? 'SMK SMTI Banda Aceh') . (($home ?? false) ? ' | Mencetak Generasi Unggul Teknologi Industri' : ' | SMK SMTI Banda Aceh');
+$identity['primary_color'] = preg_match('/^#[0-9A-Fa-f]{6}$/', $identity['primary_color']) ? $identity['primary_color'] : '#003366';
+$identity['accent_color'] = preg_match('/^#[0-9A-Fa-f]{6}$/', $identity['accent_color']) ? $identity['accent_color'] : '#009b4d';
+$identity['logo_image_url'] = preg_match('#^/uploads/media/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$#i', $identity['logo_image_url'])
+    || preg_match('#^https://[A-Za-z0-9.-]+(?::[0-9]+)?/[^\s\'"<>\\\\()]*$#i', $identity['logo_image_url'])
+    ? $identity['logo_image_url']
+    : '';
+$logoImageUrl = $identity['logo_image_url'] === ''
+    ? ''
+    : (str_starts_with($identity['logo_image_url'], '/') ? base_url(ltrim($identity['logo_image_url'], '/')) : $identity['logo_image_url']);
+
+$navLinks = [];
+$navigationGroups = [];
+$hasConfiguredNavigation = false;
+$resolveNavigationUrl = static function (string $url): ?string {
+    if (preg_match('#^https://#i', $url) || preg_match('/^#(?:[A-Za-z0-9_-]+)?$/', $url)) {
+        return $url;
+    }
+    if (preg_match('#^/(?!/)[A-Za-z0-9/_?=&%.-]*$#', $url)) {
+        return base_url(ltrim($url, '/'));
+    }
+
+    return null;
+};
+try {
+    $db = db_connect();
+    $hasConfiguredNavigation = false;
+    if ($db->tableExists('navigation_items')) {
+        $hasConfiguredNavigation = $db->table('navigation_items')->select('id')->limit(1)->get()->getRowArray() !== null;
+        if ($hasConfiguredNavigation) {
+            $fields = $db->getFieldNames('navigation_items');
+            $hasParentColumn = in_array('parent_id', $fields, true);
+            $customLinks = $db->table('navigation_items')
+                ->where('status', 'publish')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->getResultArray();
+            $itemsById = [];
+            foreach ($customLinks as $link) {
+                if ($hasParentColumn && $link['parent_id'] !== null) {
+                    continue;
+                }
+                $href = $resolveNavigationUrl(trim((string) $link['url']));
+                if ($href === null) {
+                    continue;
+                }
+                $itemsById[(int) $link['id']] = [
+                    'title' => $link['label'],
+                    'href' => $href,
+                    'target_blank' => (int) $link['target_blank'] === 1,
+                    'path' => str_starts_with($link['url'], '/') ? trim((string) parse_url($link['url'], PHP_URL_PATH), '/') : '',
+                    'children' => [],
+                ];
+            }
+            if ($hasParentColumn) {
+                foreach ($customLinks as $link) {
+                    $parentId = (int) ($link['parent_id'] ?? 0);
+                    if ($parentId === 0 || ! isset($itemsById[$parentId])) {
+                        continue;
+                    }
+                    $href = $resolveNavigationUrl(trim((string) $link['url']));
+                    if ($href === null) {
+                        continue;
+                    }
+                    $itemsById[$parentId]['children'][] = [
+                        'title' => $link['label'],
+                        'href' => $href,
+                        'target_blank' => (int) $link['target_blank'] === 1,
+                        'path' => str_starts_with($link['url'], '/') ? trim((string) parse_url($link['url'], PHP_URL_PATH), '/') : '',
+                    ];
+                }
+            }
+            foreach ($itemsById as $item) {
+                if ($item['children'] !== []) {
+                    $navigationGroups[] = $item;
+                } else {
+                    $navLinks[] = $item;
+                }
+            }
+        }
+    }
+    if (! $hasConfiguredNavigation && $db->tableExists('pages')) {
+        $navPages = $db->table('pages')->select('title, slug')->where('status', 'publish')->where('parent_id', null)
+            ->where('published_at <=', $now)->orderBy('sort_order')->orderBy('title')->limit(5)->get()->getResultArray();
+        foreach ($navPages as $page) {
+            $navLinks[] = [
+                'title' => $page['title'],
+                'href' => base_url($page['slug']),
+                'target_blank' => false,
+                'path' => trim($page['slug'], '/'),
+            ];
+        }
+    }
+    if (! $hasConfiguredNavigation) {
+        $navigationGroups = [
+            [
+                'title' => 'Profil Sekolah',
+                'children' => [
+                    ['title' => 'Visi, Misi & Tujuan', 'href' => base_url('visi-misi-tujuan'), 'target_blank' => false, 'path' => 'visi-misi-tujuan'],
+                    ['title' => 'Sejarah & Tugas Fungsi', 'href' => base_url('sejarah-tugas-fungsi'), 'target_blank' => false, 'path' => 'sejarah-tugas-fungsi'],
+                    ['title' => 'Struktur Organisasi & Profil Pimpinan', 'href' => base_url('struktur-organisasi'), 'target_blank' => false, 'path' => 'struktur-organisasi'],
+                    ['title' => 'Akreditasi & Prestasi Sekolah', 'href' => base_url('akreditasi-prestasi-sekolah'), 'target_blank' => false, 'path' => 'akreditasi-prestasi-sekolah'],
+                ],
+            ],
+            [
+                'title' => 'Program Keahlian',
+                'children' => [
+                    ['title' => 'Teknik Kimia Industri', 'href' => base_url('keahlian/teknik-kimia-industri'), 'target_blank' => false, 'path' => 'keahlian/teknik-kimia-industri'],
+                    ['title' => 'Analisis Pengujian Laboratorium', 'href' => base_url('keahlian/analisis-pengujian-laboratorium'), 'target_blank' => false, 'path' => 'keahlian/analisis-pengujian-laboratorium'],
+                    ['title' => 'Teknik Mekanik Industri', 'href' => base_url('keahlian/teknik-mekanik-industri'), 'target_blank' => false, 'path' => 'keahlian/teknik-mekanik-industri'],
+                ],
+            ],
+        ];
+    }
+} catch (\Throwable $e) {
+    log_message('warning', 'Public navigation links could not be loaded: {0}', [$e->getMessage()]);
+}
+
+$full = ($title ?? ($identity['school_name'] . ' ' . $identity['location_name'])) . (($home ?? false) ? ' | Mencetak Generasi Unggul Teknologi Industri' : ' | ' . $identity['school_name'] . ' ' . $identity['location_name']);
 $desc = $desc ?? 'SMK SMTI Banda Aceh membekali siswa dengan kompetensi teknologi industri, karakter profesional, dan pengalaman praktik nyata.';
 $currentUri = trim(uri_string(), '/');
 $ic = [
@@ -24,6 +156,18 @@ $isHome = $currentUri === '';
 $isNews = str_starts_with($currentUri, 'berita');
 $isPpid = $currentUri === 'ppid';
 $isSpmb = $currentUri === 'spmb';
+$isGallery = str_starts_with($currentUri, 'galeri');
+$isNavigationPathActive = static fn (string $path): bool => $path !== ''
+    && ($currentUri === $path || str_starts_with($currentUri, $path . '/'));
+$isNavigationGroupActive = static function (array $group) use ($isNavigationPathActive): bool {
+    foreach ($group['children'] as $child) {
+        if ($isNavigationPathActive($child['path'])) {
+            return true;
+        }
+    }
+
+    return false;
+};
 ?><!DOCTYPE html>
 <html lang="id">
 <head>
@@ -36,18 +180,22 @@ $isSpmb = $currentUri === 'spmb';
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=6') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=19') ?>">
 </head>
-<body>
+<body style="--kmp-navy: <?= esc($identity['primary_color']) ?>; --blue: <?= esc($identity['primary_color']) ?>; --green: <?= esc($identity['accent_color']) ?>;">
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
 
 <nav id="mainNav">
   <!-- KIRI: Logo -->
   <a href="<?= base_url() ?>" class="logo">
-    <em>SMTI</em>
+    <?php if ($logoImageUrl !== ''): ?>
+      <img src="<?= esc($logoImageUrl) ?>" alt="<?= esc($identity['school_name']) ?>" style="width:42px;height:42px;object-fit:contain">
+    <?php else: ?>
+      <em><?= esc($identity['logo_mark']) ?></em>
+    <?php endif; ?>
     <div class="logo-sub">
-      <strong>SMK SMTI</strong>
-      <span>BANDA ACEH</span>
+      <strong><?= esc($identity['school_name']) ?></strong>
+      <span><?= esc($identity['location_name']) ?></span>
     </div>
   </a>
 
@@ -56,10 +204,21 @@ $isSpmb = $currentUri === 'spmb';
     <ul id="navMenu">
       <li class="nav-pill-indicator" id="navIndicator" aria-hidden="true"></li>
       <li><a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>">Beranda</a></li>
-      <?php foreach ($navPages as $p): ?>
-        <li><a href="<?= base_url($p['slug']) ?>" class="<?= ($currentUri === trim($p['slug'], '/')) ? 'active' : '' ?>"><?= esc($p['title']) ?></a></li>
+      <?php foreach ($navLinks as $p): ?>
+        <li><a href="<?= esc($p['href']) ?>" class="<?= $p['path'] !== '' && $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a></li>
       <?php endforeach; ?>
       <li><a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>">Berita</a></li>
+      <?php foreach ($navigationGroups as $groupIndex => $group): ?>
+      <?php $groupId = 'navigationSubmenu' . $groupIndex; ?>
+      <li class="nav-dropdown">
+        <button type="button" class="nav-dropdown-toggle<?= $isNavigationGroupActive($group) ? ' active' : '' ?>" aria-expanded="false" aria-controls="<?= esc($groupId) ?>"><?= esc($group['title']) ?> <span aria-hidden="true">⌄</span></button>
+        <ul class="nav-dropdown-panel" id="<?= esc($groupId) ?>" aria-label="<?= esc('Submenu ' . $group['title']) ?>">
+          <?php foreach ($group['children'] as $child): ?>
+            <li><a href="<?= esc($child['href']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a></li>
+          <?php endforeach; ?>
+        </ul>
+      </li>
+      <?php endforeach; ?>
       <li><a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>">PPID</a></li>
     </ul>
   </div>
@@ -77,9 +236,9 @@ $isSpmb = $currentUri === 'spmb';
 <main><?= $this->renderSection('content') ?></main>
 
 <footer>
-  <span>&copy; <?= date('Y') ?> SMK SMTI Banda Aceh &middot; Kementerian Perindustrian RI.</span>
-  <span><a href="<?= base_url('berita') ?>">Berita</a> &middot; <a href="<?= base_url('ppid') ?>">PPID</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navPages as $p): ?> &middot; <a href="<?= base_url($p['slug']) ?>"><?= esc($p['title']) ?></a><?php endforeach; ?></span>
-  <span>Banda Aceh, Aceh &middot; Indonesia</span>
+  <span>&copy; <?= date('Y') ?> <?= esc($identity['school_name'] . ' ' . $identity['location_name']) ?> &middot; Kementerian Perindustrian RI.</span>
+  <span><a href="<?= base_url('berita') ?>">Berita</a> &middot; <a href="<?= base_url('galeri') ?>">Galeri</a> &middot; <a href="<?= base_url('struktur-organisasi') ?>">Profil SDM</a> &middot; <a href="<?= base_url('ppid') ?>">PPID</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navLinks as $p): ?> &middot; <a href="<?= esc($p['href']) ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a><?php endforeach; ?></span>
+  <span><?= esc($identity['location_name']) ?> &middot; Indonesia</span>
 </footer>
 
 <!-- ===== MOBILE: tab bar ala aplikasi ===== -->
@@ -96,20 +255,34 @@ $isSpmb = $currentUri === 'spmb';
   <div class="sheet-panel" id="sheetPanel">
     <div class="sheet-grab" id="sheetGrab"><i></i></div>
     <div class="sheet-head">
-      <div class="logo"><em>SMTI</em><div class="logo-sub"><strong>SMK SMTI</strong><span>BANDA ACEH</span></div></div>
+      <div class="logo">
+        <?php if ($logoImageUrl !== ''): ?><img src="<?= esc($logoImageUrl) ?>" alt="<?= esc($identity['school_name']) ?>" style="width:38px;height:38px;object-fit:contain"><?php else: ?><em><?= esc($identity['logo_mark']) ?></em><?php endif; ?>
+        <div class="logo-sub"><strong><?= esc($identity['school_name']) ?></strong><span><?= esc($identity['location_name']) ?></span></div>
+      </div>
       <button type="button" class="sheet-x" data-close aria-label="Tutup">&times;</button>
     </div>
     <div class="sheet-list">
       <a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>"><span class="si"><?= $svg('home') ?></span>Beranda<?= $svg('arrow', 'go') ?></a>
-      <?php foreach ($navPages as $p): ?>
-        <a href="<?= base_url($p['slug']) ?>" class="<?= ($currentUri === trim($p['slug'], '/')) ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span><?= esc($p['title']) ?><?= $svg('arrow', 'go') ?></a>
+      <?php foreach ($navLinks as $p): ?>
+        <a href="<?= esc($p['href']) ?>" class="<?= $p['path'] !== '' && $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><span class="si"><?= $svg('doc') ?></span><?= esc($p['title']) ?><?= $svg('arrow', 'go') ?></a>
       <?php endforeach; ?>
       <a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>"><span class="si"><?= $svg('news') ?></span>Berita<?= $svg('arrow', 'go') ?></a>
+      <a href="<?= base_url('galeri') ?>" class="<?= $isGallery ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span>Galeri Kegiatan<?= $svg('arrow', 'go') ?></a>
+      <?php foreach ($navigationGroups as $group): ?>
+        <details class="sheet-group" <?= $isNavigationGroupActive($group) ? 'open' : '' ?>>
+          <summary><span class="si"><?= $svg($group['title'] === 'Profil Sekolah' ? 'info' : ($group['title'] === 'Program Keahlian' ? 'spmb' : 'doc')) ?></span><?= esc($group['title']) ?><span class="sheet-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="sheet-submenu">
+            <?php foreach ($group['children'] as $child): ?>
+              <a href="<?= esc($child['href']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a>
+            <?php endforeach; ?>
+          </div>
+        </details>
+      <?php endforeach; ?>
       <a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>"><span class="si"><?= $svg('info') ?></span>Layanan PPID<?= $svg('arrow', 'go') ?></a>
     </div>
     <a href="<?= base_url('spmb') ?>" class="btn-nav-spmb sheet-cta"><span class="dot"></span><span class="lbl">Daftar SPMB Sekarang</span><?= $svg('arrow', 'ar') ?></a>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-<script src="<?= base_url('assets/js/site.js?v=6') ?>"></script>
+<script src="<?= base_url('assets/js/site.js?v=10') ?>"></script>
 </body></html>

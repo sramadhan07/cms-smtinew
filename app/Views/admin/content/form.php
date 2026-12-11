@@ -6,9 +6,17 @@ $R      = $cfg['route'];
 $edit   = $row !== null;
 $val    = static fn ($k, $d = '') => old($k, $row[$k] ?? $d);
 $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['published_at'])) : '';
+$selectedTagIds = old('tag_ids', $selectedTagIds ?? []);
+$selectedTagIds = is_array($selectedTagIds) ? array_map('intval', $selectedTagIds) : [];
 ?>
-<form action="<?= $edit ? base_url("admin/$R/{$row['id']}/update") : base_url("admin/$R/store") ?>" method="post" id="frm">
+<form action="<?= $edit ? base_url("admin/$R/{$row['id']}/update") : base_url("admin/$R/store") ?>" method="post" enctype="multipart/form-data" id="frm">
     <?= csrf_field() ?>
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+        <h5 class="sec mb-0"><?= esc($title) ?></h5>
+        <?php if ($edit): ?>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= base_url("admin/$R/{$row['id']}/revisions") ?>"><i class="bi bi-clock-history"></i> Riwayat Revisi</a>
+        <?php endif; ?>
+    </div>
     <div class="row g-3 fade-in">
         <div class="col-lg-8">
             <div class="card p-4 mb-3">
@@ -20,9 +28,12 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
 
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="small fw-semibold text-muted">Konten</span>
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Mode Editor">
-                        <button type="button" id="btn-visual" class="btn btn-primary active">Visual</button>
-                        <button type="button" id="btn-html" class="btn btn-outline-secondary">HTML</button>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="autosave-status" class="small text-muted" role="status"><?= $edit ? 'Auto-save aktif · setiap 30 detik' : 'Simpan draf pertama untuk mengaktifkan auto-save' ?></span>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Mode Editor">
+                            <button type="button" id="btn-visual" class="btn btn-primary active">Visual</button>
+                            <button type="button" id="btn-html" class="btn btn-outline-secondary">HTML</button>
+                        </div>
                     </div>
                 </div>
 
@@ -71,6 +82,22 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
             </div>
 
             <?php if (! $cfg['isPage']): ?>
+                <div class="card p-4 mb-3">
+                    <label for="thumbnail" class="form-label fw-semibold">Gambar Thumbnail</label>
+                    <input type="file" name="thumbnail" id="thumbnail" class="form-control" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-text">JPG, PNG, atau WebP. Maksimal 5 MB.</div>
+                    <input type="hidden" name="thumbnail_media_id" id="thumbnail-media-id" value="<?= esc(old('thumbnail_media_id') ?? '') ?>">
+                    <button type="button" class="btn btn-sm btn-outline-primary mt-2 align-self-start" id="choose-thumbnail">
+                        <i class="bi bi-images"></i> Pilih dari Media Library
+                    </button>
+                    <img
+                        id="thumbnail-preview"
+                        class="img-fluid rounded mt-3"
+                        style="max-height:220px;object-fit:cover"
+                        src="<?= ! empty($row['thumbnail']) ? esc(base_url('uploads/' . $row['thumbnail'])) : '' ?>"
+                        alt="Pratinjau thumbnail"
+                        <?= empty($row['thumbnail']) ? 'hidden' : '' ?>>
+                </div>
                 <div class="card p-4">
                     <h6 class="fw-bold mb-3">Kategori</h6>
                     <select name="category_id" class="form-select">
@@ -80,6 +107,24 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
                         <?php endforeach; ?>
                     </select>
                     <a href="<?= base_url('admin/categories') ?>" class="small mt-2">Kelola kategori</a>
+                </div>
+                <div class="card p-4 mt-3">
+                    <h6 class="fw-bold mb-1">Tag</h6>
+                    <p class="small text-muted mb-3">Pilih kata kunci yang relevan untuk berita ini.</p>
+                    <input type="hidden" name="tag_ids_present" value="1">
+                    <?php if ($tags): ?>
+                        <div class="d-flex flex-wrap gap-2">
+                            <?php foreach ($tags as $tag): ?>
+                                <label class="form-check form-check-inline border rounded px-3 py-2 m-0">
+                                    <input class="form-check-input me-2" type="checkbox" name="tag_ids[]" value="<?= (int) $tag['id'] ?>" <?= in_array((int) $tag['id'], $selectedTagIds, true) ? 'checked' : '' ?>>
+                                    <span class="form-check-label"><?= esc($tag['name']) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <p class="small text-muted mb-2">Belum ada tag yang dibuat.</p>
+                    <?php endif; ?>
+                    <a href="<?= base_url('admin/tags') ?>" class="small mt-3 align-self-start">Kelola tag</a>
                 </div>
             <?php else: ?>
                 <div class="card p-4">
@@ -104,6 +149,24 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
         </div>
     </div>
 </form>
+
+<div class="modal fade" id="mediaPickerModal" tabindex="-1" aria-labelledby="mediaPickerTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="mediaPickerTitle">Pilih gambar dari Media Library</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <label for="mediaPickerSearch" class="visually-hidden">Cari gambar</label>
+                <input type="search" id="mediaPickerSearch" class="form-control mb-3" placeholder="Cari nama atau alt text">
+                <div id="mediaPickerError" class="alert alert-danger d-none" role="alert"></div>
+                <div id="mediaPickerGrid" class="row g-2"></div>
+                <p id="mediaPickerEmpty" class="text-center text-muted py-4 d-none">Tidak ada gambar yang cocok.</p>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -115,13 +178,18 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
         theme: 'snow',
         placeholder: 'Mulai menulis...',
         modules: {
-            toolbar: [
-                [{ header: [2, 3, false] }],
-                ['bold', 'italic', 'underline'],
-                [{ list: 'ordered' }, { list: 'bullet' }],
-                ['blockquote', 'link', 'image'],
-                ['clean']
-            ]
+            toolbar: {
+                container: [
+                    [{ header: [2, 3, false] }],
+                    ['bold', 'italic', 'underline'],
+                    [{ list: 'ordered' }, { list: 'bullet' }],
+                    ['blockquote', 'link', 'image'],
+                    ['clean']
+                ],
+                handlers: {
+                    image: function () { openMediaPicker('editor'); }
+                }
+            }
         }
     });
 
@@ -129,12 +197,125 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
         t = document.getElementById('title'),
         s = document.getElementById('slug'),
         ex = document.getElementById('excerpt'),
+        thumbnailInput = document.getElementById('thumbnail'),
+        thumbnailMediaId = document.getElementById('thumbnail-media-id'),
+        thumbnailPreview = document.getElementById('thumbnail-preview'),
+        chooseThumbnail = document.getElementById('choose-thumbnail'),
+        pickerModalElement = document.getElementById('mediaPickerModal'),
+        pickerSearch = document.getElementById('mediaPickerSearch'),
+        pickerGrid = document.getElementById('mediaPickerGrid'),
+        pickerEmpty = document.getElementById('mediaPickerEmpty'),
+        pickerError = document.getElementById('mediaPickerError'),
+        pickerModal = new bootstrap.Modal(pickerModalElement),
+        pickerTarget = null,
+        pickerRange = null,
         btnVisual = document.getElementById('btn-visual'),
         btnHtml = document.getElementById('btn-html'),
         visualWrap = document.getElementById('ed-visual-wrap'),
         htmlWrap = document.getElementById('ed-html-wrap'),
         htmlCode = document.getElementById('html-code'),
         isHtmlMode = false;
+
+    function renderMediaItems(items) {
+        pickerGrid.replaceChildren();
+        items.forEach(function (item) {
+            var column = document.createElement('div');
+            column.className = 'col-6 col-md-4';
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-light border w-100 h-100 p-2 text-start';
+            button.dataset.mediaId = item.id;
+            button.dataset.fileName = item.file_name;
+            button.dataset.altText = item.alt_text || item.original_name || '';
+            var image = document.createElement('img');
+            image.src = <?= json_encode(base_url('uploads/media/'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> + encodeURIComponent(String(item.file_name).split('/').pop());
+            image.alt = item.alt_text || '';
+            image.loading = 'lazy';
+            image.className = 'w-100 rounded mb-2';
+            image.style.height = '130px';
+            image.style.objectFit = 'cover';
+            var name = document.createElement('span');
+            name.className = 'small d-block text-truncate';
+            name.textContent = item.original_name || item.file_name;
+            button.append(image, name);
+            column.append(button);
+            pickerGrid.append(column);
+        });
+        pickerEmpty.classList.toggle('d-none', items.length > 0);
+    }
+
+    async function loadMediaItems(query) {
+        pickerError.classList.add('d-none');
+        pickerEmpty.classList.add('d-none');
+        pickerGrid.innerHTML = '<div class="col-12 text-center text-muted py-4">Memuat gambar...</div>';
+        try {
+            var response = await fetch(<?= json_encode(base_url('admin/media/picker'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> + '?q=' + encodeURIComponent(query), {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin'
+            });
+            if (!response.ok) throw new Error('Daftar Media Library tidak dapat dimuat.');
+            var data = await response.json();
+            if (!data || !Array.isArray(data.items)) throw new Error('Respons Media Library tidak valid.');
+            renderMediaItems(data.items);
+        } catch (error) {
+            pickerGrid.replaceChildren();
+            pickerError.textContent = error.message || 'Terjadi kesalahan saat memuat gambar.';
+            pickerError.classList.remove('d-none');
+        }
+    }
+
+    function openMediaPicker(target) {
+        pickerTarget = target;
+        pickerRange = target === 'editor' ? (q.getSelection() || { index: Math.max(0, q.getLength() - 1) }) : null;
+        pickerSearch.value = '';
+        pickerModal.show();
+        loadMediaItems('');
+    }
+
+    pickerGrid.addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-media-id]');
+        if (!button) return;
+        var fileName = String(button.dataset.fileName || '').split('/').pop();
+        var imageUrl = <?= json_encode(base_url('uploads/media/'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> + encodeURIComponent(fileName);
+        if (pickerTarget === 'thumbnail') {
+            thumbnailInput.value = '';
+            thumbnailMediaId.value = button.dataset.mediaId;
+            thumbnailPreview.src = imageUrl;
+            thumbnailPreview.hidden = false;
+        } else if (pickerTarget === 'editor') {
+            var range = pickerRange || { index: Math.max(0, q.getLength() - 1) };
+            q.insertEmbed(range.index, 'image', imageUrl, 'user');
+            var insertedLeaf = q.getLeaf(range.index)[0];
+            if (insertedLeaf && insertedLeaf.domNode instanceof HTMLImageElement) {
+                insertedLeaf.domNode.alt = button.dataset.altText || '';
+            }
+            q.setSelection(range.index + 1, 0, 'silent');
+        }
+        pickerModal.hide();
+    });
+
+    var pickerSearchTimer;
+    pickerSearch.addEventListener('input', function () {
+        window.clearTimeout(pickerSearchTimer);
+        pickerSearchTimer = window.setTimeout(function () {
+            loadMediaItems(pickerSearch.value.trim());
+        }, 250);
+    });
+
+    if (chooseThumbnail) {
+        chooseThumbnail.addEventListener('click', function () { openMediaPicker('thumbnail'); });
+    }
+
+    if (thumbnailInput && thumbnailPreview) {
+        thumbnailInput.addEventListener('change', function () {
+            var file = thumbnailInput.files && thumbnailInput.files[0];
+            if (file) {
+                thumbnailMediaId.value = '';
+                thumbnailPreview.src = URL.createObjectURL(file);
+                thumbnailPreview.hidden = false;
+            }
+        });
+    }
 
     function getQuillHtml() {
         return q.getText().trim() === '' && !q.root.querySelector('img') ? '' : q.root.innerHTML;
@@ -181,9 +362,45 @@ $pubVal = ! empty($row['published_at']) ? date('Y-m-d\TH:i', strtotime($row['pub
         htmlCode.focus();
     });
 
-    document.getElementById('frm').addEventListener('submit', function () {
+    var form = document.getElementById('frm'),
+        autosaveUrl = <?= json_encode($edit ? base_url("admin/$R/{$row['id']}/autosave") : null) ?>,
+        autosaveStatus = document.getElementById('autosave-status'),
+        dirty = false,
+        saving = false;
+
+    form.addEventListener('submit', function () {
         ta.value = isHtmlMode ? htmlCode.value : getQuillHtml();
     });
+
+    if (autosaveUrl) {
+        form.addEventListener('input', function () { dirty = true; });
+        form.addEventListener('change', function () { dirty = true; });
+        window.setInterval(async function () {
+            if (!dirty || saving) return;
+            ta.value = isHtmlMode ? htmlCode.value : getQuillHtml();
+            saving = true;
+            autosaveStatus.textContent = 'Menyimpan draf...';
+            try {
+                var response = await fetch(autosaveUrl, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                });
+                var result = await response.json();
+                if (!response.ok || !result.ok) {
+                    autosaveStatus.textContent = result.message || 'Auto-save gagal. Coba simpan draf secara manual.';
+                    return;
+                }
+                dirty = false;
+                autosaveStatus.textContent = result.message + ' ' + result.savedAt;
+            } catch (error) {
+                autosaveStatus.textContent = 'Auto-save gagal. Periksa koneksi, lalu simpan draf secara manual.';
+            } finally {
+                saving = false;
+            }
+        }, 30000);
+    }
 
     var manual = s.value !== '';
     s.addEventListener('input', function () { manual = true; prev(); });

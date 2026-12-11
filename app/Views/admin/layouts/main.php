@@ -24,26 +24,26 @@ $M = [
     'Konten & Media' => [
         ['Berita & Artikel', 'newspaper', null, 'posts.view', [
             ['Semua Berita', 'admin/posts', 'posts.view'], ['Tambah Baru', 'admin/posts/create', 'posts.create'],
-            ['Kategori', 'admin/categories', 'posts.view'], $S('Tag', 'tag', 'posts.view'), $S('Komentar', 'komentar', 'posts.view')]],
+            ['Kategori', 'admin/categories', 'posts.view'], ['Tag', 'admin/tags', 'posts.view'], $S('Komentar', 'komentar', 'posts.view')]],
         ['Halaman', 'file-earmark-text', null, 'pages.view', [
             ['Semua Halaman', 'admin/pages', 'pages.view'], ['Tambah Baru', 'admin/pages/create', 'pages.create']]],
-        ['Media Library', 'images', 'admin/soon/media-library', 'media.view'],
-        ['Galeri Kegiatan', 'collection', 'admin/soon/galeri-kegiatan', 'media.view'],
+        ['Media Library', 'images', 'admin/media', 'media.view'],
+        ['Galeri Kegiatan', 'collection', 'admin/galleries', 'media.view'],
     ],
     'Modul Khusus Sekolah' => [
         ['Direktori SDM', 'person-badge', null, 'school_profile.view', [
-            $S('Kepala Sekolah', 'kepala-sekolah', 'school_profile.view'), $S('Guru & Wali Kelas', 'guru-wali-kelas', 'school_profile.view'), $S('Staf Tata Usaha', 'staf-tata-usaha', 'school_profile.view')]],
-        ['Akademik & Kesiswaan', 'mortarboard', null, 'achievements.view', [
-            $S('Program / Jurusan', 'program-jurusan', 'achievements.view'), $S('Ekstrakurikuler', 'ekstrakurikuler', 'achievements.view'), $S('Prestasi Sekolah', 'prestasi-sekolah', 'achievements.view')]],
+            ['Kepala Sekolah & KTU', 'admin/sdm/kepala-ktu', 'school_profile.view'],
+            ['Guru & Wali Kelas', 'admin/sdm/guru-wali-kelas', 'school_profile.view'],
+            ['Staf Tata Usaha', 'admin/sdm/staf-tata-usaha', 'school_profile.view']]],
         ['Agenda & Unduhan', 'calendar-event', null, 'events.view', [
             $S('Kalender Akademik', 'kalender-akademik', 'events.view'), $S('Pusat Unduhan', 'pusat-unduhan', 'events.view')]],
         ['Info PPDB', 'megaphone', null, 'services.view', [
             $S('Alur & Informasi', 'ppdb-alur-informasi', 'services.view'), $S('Brosur Digital', 'ppdb-brosur-digital', 'services.view')]],
     ],
     'Tampilan & Navigasi' => [
-        ['Hero Slider', 'card-image', 'admin/soon/hero-slider', 'appearance.view'],
-        ['Menu Navigasi', 'list-nested', 'admin/soon/menu-navigasi', 'navigation.view'],
-        ['Identitas Visual', 'palette', 'admin/soon/identitas-visual', 'appearance.view'],
+        ['Hero Slider', 'card-image', 'admin/appearance/slides', 'appearance.view'],
+        ['Menu Navigasi', 'list-nested', 'admin/navigation', 'navigation.view'],
+        ['Identitas Visual', 'palette', 'admin/appearance/identity', 'appearance.view'],
     ],
     'Interaksi & SEO' => [
         ['Pesan Masuk', 'inbox', 'admin/soon/pesan-masuk', 'notifications.view'],

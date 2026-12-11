@@ -71,6 +71,36 @@
     });
   }
 
+  var newsFeaturedSlider = d.querySelector('.news-featured-swiper');
+  if (window.Swiper && newsFeaturedSlider && newsFeaturedSlider.querySelectorAll('.swiper-slide').length > 1) {
+    var newsFeaturedSwiper = new Swiper(newsFeaturedSlider, {
+      speed: 700,
+      loop: true,
+      grabCursor: true,
+      autoplay: R ? false : { delay: 6000, disableOnInteraction: false },
+      navigation: {
+        nextEl: d.querySelector('.news-featured-next'),
+        prevEl: d.querySelector('.news-featured-prev')
+      }
+    });
+    var featuredThumbs = [].slice.call(d.querySelectorAll('.news-featured-thumb'));
+    var setActiveFeaturedThumb = function () {
+      featuredThumbs.forEach(function (thumb, index) {
+        var active = index === newsFeaturedSwiper.realIndex;
+        thumb.classList.toggle('is-active', active);
+        thumb.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    };
+
+    featuredThumbs.forEach(function (thumb) {
+      thumb.addEventListener('click', function () {
+        newsFeaturedSwiper.slideToLoop(parseInt(thumb.dataset.newsSlide || '0', 10));
+      });
+    });
+    newsFeaturedSwiper.on('slideChange', setActiveFeaturedThumb);
+    setActiveFeaturedThumb();
+  }
+
   // Navigasi halaman untuk 6 card berita
   var newsGrid = d.getElementById('newsSixGrid');
   var pager = d.getElementById('newsPager');
@@ -124,7 +154,16 @@
   // Menu kapsul: pill meluncur
   var ul = d.getElementById('navMenu'), ind = d.getElementById('navIndicator');
   if (ul && ind) {
-    var links = [].slice.call(ul.querySelectorAll('a')), act = ul.querySelector('a.active');
+    var links = [].slice.call(ul.querySelectorAll(':scope > li > a, :scope > li > button.nav-dropdown-toggle'));
+    var act = ul.querySelector(':scope > li > a.active, :scope > li > button.active');
+    var dropdownButtons = [].slice.call(ul.querySelectorAll('button.nav-dropdown-toggle'));
+    var closeDropdowns = function () {
+      dropdownButtons.forEach(function (button) {
+        button.closest('.nav-dropdown').classList.remove('open');
+        button.setAttribute('aria-expanded', 'false');
+      });
+      ul.closest('.nav-center').classList.remove('nav-dropdown-open');
+    };
     var go = function (a, h) {
       if (!a) {
         ind.style.opacity = 0;
@@ -147,6 +186,23 @@
     ind.style.transition = 'none'; rest(); ind.offsetWidth; ind.style.transition = '';
     addEventListener('resize', function () { ind.style.transition = 'none'; rest(); ind.offsetWidth; ind.style.transition = ''; });
     d.fonts && d.fonts.ready && d.fonts.ready.then(function () { ind.style.transition = 'none'; rest(); ind.offsetWidth; ind.style.transition = ''; });
+    dropdownButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('.nav-dropdown'), opening = !item.classList.contains('open');
+        closeDropdowns();
+        if (opening) {
+          item.classList.add('open');
+          button.setAttribute('aria-expanded', 'true');
+          ul.closest('.nav-center').classList.add('nav-dropdown-open');
+        }
+      });
+    });
+    d.addEventListener('click', function (event) {
+      if (!ul.contains(event.target)) closeDropdowns();
+    });
+    d.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeDropdowns();
+    });
   }
 
   // Bottom sheet menu (mobile)

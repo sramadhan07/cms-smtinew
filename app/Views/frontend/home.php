@@ -8,7 +8,7 @@ $slides = $sliders ?? [
     't1' => 'Mencetak Generasi',
     't2' => 'Unggul Industri',
     'desc' => 'SMK SMTI Banda Aceh membekali siswa dengan kompetensi teknologi industri, karakter profesional, dan pengalaman praktik nyata untuk siap bersaing di dunia kerja global.',
-    'b1_t' => 'Jelajahi Program', 'b1_u' => '#program',
+    'b1_t' => 'Jelajahi Keahlian', 'b1_u' => '#keahlian',
     'b2_t' => 'Baca Berita', 'b2_u' => base_url('berita'),
     'img' => 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1920&q=80'
   ],
@@ -23,21 +23,21 @@ $slides = $sliders ?? [
   ]
 ];
 
-$programs = $programs ?? [
+$keahlian = $keahlian ?? [
   [
     'code' => 'TKI-01',
     'title' => 'Teknik Kimia Industri',
     'desc' => 'Pengendalian proses produksi pabrik, operasi unit kimia, utilitas, dan pengolahan limbah industri.',
     'img' => 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1000&q=80',
-    'url' => base_url('program/teknik-kimia-industri'),
+    'url' => base_url('keahlian/teknik-kimia-industri'),
     'tone' => 'blue'
   ],
   [
-    'code' => 'TOI-02',
-    'title' => 'Teknik Otomasi Industri',
-    'desc' => 'Perancangan sistem kontrol PLC, robotika industri, pneumatik-hidrolik, instrumentasi, dan sensor pintar.',
-    'img' => 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=1000&q=80',
-    'url' => base_url('program/teknik-otomasi-industri'),
+    'code' => 'APL-02',
+    'title' => 'Analisis Pengujian Laboratorium',
+    'desc' => 'Pembelajaran analisis sampel, teknik pengujian, pengendalian mutu, dan penerapan prosedur keselamatan kerja laboratorium.',
+    'img' => 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=1000&q=80',
+    'url' => base_url('keahlian/analisis-pengujian-laboratorium'),
     'tone' => 'green'
   ],
   [
@@ -45,16 +45,19 @@ $programs = $programs ?? [
     'title' => 'Teknik Mekanik Industri',
     'desc' => 'Perawatan mesin manufaktur, fabrikasi logam presisi, pengelasan, dan manajemen keandalan aset industri.',
     'img' => 'https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=1000&q=80',
-    'url' => base_url('program/teknik-mekanik-industri'),
+    'url' => base_url('keahlian/teknik-mekanik-industri'),
     'tone' => 'navy'
   ]
 ];
 
-$allNews = $latest ?? [];
-$featuredNews = array_slice($allNews, 0, 2);
-$gridNews = array_slice($allNews, 2);
-$perPage = 6;
-$totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
+$featuredNews = $featuredNews ?? [];
+$gridNews = $gridNews ?? [];
+$announcementNews = $announcementNews ?? [];
+$newsPage = $newsPage ?? 1;
+$newsPages = $newsPages ?? 1;
+$newsTotal = $newsTotal ?? count($gridNews);
+$perPage = $perPage ?? 6;
+$newsPageUrl = static fn (int $page): string => base_url() . '?news_page=' . $page . '#berita';
 ?>
 
 <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -73,12 +76,14 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
             <span class="mask"><span class="anim-up d3 mint-grad" style="display:block"><?= esc($s['t2']) ?></span></span>
           </h1>
           <div class="mask"><p class="anim-up d4"><?= esc($s['desc']) ?></p></div>
-          <div class="mask">
-            <div class="cta anim-up d4">
-              <a href="<?= esc($s['b1_u']) ?>" class="btn fill"><?= esc($s['b1_t']) ?> &rarr;</a>
-              <a href="<?= esc($s['b2_u']) ?>" class="btn white-glass"><?= esc($s['b2_t']) ?></a>
-            </div>
-          </div>
+            <?php if ((! empty($s['b1_t']) && ! empty($s['b1_u'])) || (! empty($s['b2_t']) && ! empty($s['b2_u']))): ?>
+              <div class="mask">
+                <div class="cta anim-up d4">
+                  <?php if (! empty($s['b1_t']) && ! empty($s['b1_u'])): ?><a href="<?= esc($s['b1_u']) ?>" class="btn fill"><?= esc($s['b1_t']) ?> &rarr;</a><?php endif; ?>
+                  <?php if (! empty($s['b2_t']) && ! empty($s['b2_u'])): ?><a href="<?= esc($s['b2_u']) ?>" class="btn white-glass"><?= esc($s['b2_t']) ?></a><?php endif; ?>
+                </div>
+              </div>
+            <?php endif; ?>
         </div>
       </div>
       <?php endforeach; ?>
@@ -104,11 +109,11 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
   </div>
 </section>
 
-<section class="sec" id="program">
-  <span class="tag rv">Program Keahlian</span>
+<section class="sec" id="keahlian">
+  <span class="tag rv">Keahlian</span>
   <h2 class="rv">Keahlian masa depan, dirancang bersama <span class="brand-grad">industri</span>.</h2>
   <div class="prog-grid">
-    <?php foreach ($programs as $idx => $p): ?>
+    <?php foreach ($keahlian as $idx => $p): ?>
     <article class="prog-card tone-<?= esc($p['tone'] ?? 'blue') ?> rv" style="--d:<?= number_format($idx * 0.12, 2) ?>s">
       <div>
         <div class="prog-inset">
@@ -128,7 +133,7 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
   </div>
 </section>
 
-<?php if (! empty($allNews)): ?>
+<?php if (! empty($featuredNews) || ! empty($gridNews) || ! empty($announcementNews)): ?>
 <section class="sec-soft" id="berita">
   <div class="sec-inner">
     <div class="news-head">
@@ -140,6 +145,7 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
     </div>
 
     <!-- 2 Berita Utama Terbaru -->
+    <?php if (! empty($featuredNews)): ?>
     <div class="news-featured-grid">
       <?php foreach ($featuredNews as $i => $a): ?>
       <a class="news-hero-card rv" style="--d:<?= number_format($i * 0.12, 2) ?>s" href="<?= base_url('berita/' . $a['slug']) ?>">
@@ -160,21 +166,53 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
       </a>
       <?php endforeach; ?>
     </div>
+    <?php endif; ?>
+
+    <?php if (! empty($announcementNews)): ?>
+    <aside class="announcement-panel rv" aria-labelledby="announcementHeading">
+      <div class="announcement-head">
+        <div class="announcement-mark" aria-hidden="true">!</div>
+        <div class="announcement-heading">
+          <span class="announcement-kicker">Informasi penting</span>
+          <h3 id="announcementHeading">Pengumuman Sekolah</h3>
+          <p>Informasi terbaru untuk siswa, orang tua, dan masyarakat.</p>
+        </div>
+        <a class="announcement-all" href="<?= base_url('berita?kategori=pengumuman') ?>">Semua pengumuman <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="announcement-list">
+        <?php foreach ($announcementNews as $a): ?>
+        <a class="announcement-card" href="<?= base_url('berita/' . $a['slug']) ?>">
+          <div class="announcement-media">
+            <?php if (! empty($a['thumbnail'])): ?>
+              <img src="<?= base_url('uploads/' . esc($a['thumbnail'])) ?>" alt="" loading="lazy">
+            <?php else: ?>
+              <span aria-hidden="true">INFO</span>
+            <?php endif; ?>
+          </div>
+          <div class="announcement-copy">
+            <span class="announcement-date"><?= esc(tgl_id($a['published_at'])) ?></span>
+            <h4><?= esc($a['title']) ?></h4>
+            <p><?= esc(ringkas($a, 110)) ?></p>
+            <span class="announcement-read">Baca pengumuman &rarr;</span>
+          </div>
+        </a>
+        <?php endforeach; ?>
+      </div>
+    </aside>
+    <?php endif; ?>
 
     <!-- 6 Card Berita dengan Navigasi Halaman -->
-    <?php if (! empty($gridNews)): ?>
     <div class="news-sub-header rv">
       <span class="news-sub-title">Berita Lainnya</span>
-      <span class="news-sub-count" id="newsPageInfo">Halaman 1 dari <?= $totalPages ?></span>
+      <?php if ($newsTotal > 0): ?>
+        <span class="news-sub-count">Menampilkan <?= (($newsPage - 1) * $perPage) + 1 ?>–<?= (($newsPage - 1) * $perPage) + count($gridNews) ?> dari <?= $newsTotal ?> berita</span>
+      <?php endif; ?>
     </div>
 
-    <div class="news-six-grid" id="newsSixGrid" data-per-page="<?= $perPage ?>">
-      <?php foreach ($gridNews as $idx => $a):
-        $pageNum = (int) floor($idx / $perPage) + 1;
-      ?>
-      <a class="news-mini-card <?= $pageNum > 1 ? 'is-hidden-page' : '' ?>"
-         data-page="<?= $pageNum ?>"
-         href="<?= base_url('berita/' . $a['slug']) ?>">
+    <?php if (! empty($gridNews)): ?>
+    <div class="news-six-grid">
+      <?php foreach ($gridNews as $a): ?>
+      <a class="news-mini-card" href="<?= base_url('berita/' . $a['slug']) ?>">
         <div class="news-mini-thumb">
           <?php if (! empty($a['thumbnail'])): ?>
             <img src="<?= base_url('uploads/' . esc($a['thumbnail'])) ?>" alt="<?= esc($a['title']) ?>" loading="lazy">
@@ -190,18 +228,34 @@ $totalPages = max(1, (int) ceil(count($gridNews) / $perPage));
       </a>
       <?php endforeach; ?>
     </div>
+    <?php else: ?>
+      <p class="news-empty">Belum ada berita lainnya.</p>
+    <?php endif; ?>
 
-    <?php if ($totalPages > 1): ?>
-    <nav class="news-pager" id="newsPager" aria-label="Navigasi halaman berita" data-total-pages="<?= $totalPages ?>">
-      <button type="button" class="pager-btn" id="prevNewsPage" disabled>&larr; Sebelumnya</button>
-      <div class="pager-pages" id="newsPagerNumbers">
-        <?php for ($p = 1; $p <= $totalPages; $p++): ?>
-          <button type="button" class="pager-num <?= $p === 1 ? 'active' : '' ?>" data-page="<?= $p ?>"><?= $p ?></button>
+    <?php if ($newsTotal > 0): ?>
+    <nav class="news-pager" aria-label="Navigasi halaman berita">
+      <?php if ($newsPage > 1): ?>
+        <a class="pager-btn" rel="prev" href="<?= esc($newsPageUrl($newsPage - 1)) ?>">&larr; Sebelumnya</a>
+      <?php else: ?>
+        <span class="pager-btn is-disabled" aria-disabled="true">&larr; Sebelumnya</span>
+      <?php endif; ?>
+
+      <div class="pager-pages" aria-label="Pilih halaman">
+        <?php for ($p = 1; $p <= $newsPages; $p++): ?>
+          <?php if ($p === $newsPage): ?>
+            <span class="pager-num active" aria-current="page"><?= $p ?></span>
+          <?php else: ?>
+            <a class="pager-num" href="<?= esc($newsPageUrl($p)) ?>"><?= $p ?></a>
+          <?php endif; ?>
         <?php endfor; ?>
       </div>
-      <button type="button" class="pager-btn" id="nextNewsPage">Berikutnya &rarr;</button>
+
+      <?php if ($newsPage < $newsPages): ?>
+        <a class="pager-btn" rel="next" href="<?= esc($newsPageUrl($newsPage + 1)) ?>">Berikutnya &rarr;</a>
+      <?php else: ?>
+        <span class="pager-btn is-disabled" aria-disabled="true">Berikutnya &rarr;</span>
+      <?php endif; ?>
     </nav>
-    <?php endif; ?>
     <?php endif; ?>
   </div>
 </section>
