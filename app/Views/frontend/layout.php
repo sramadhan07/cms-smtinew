@@ -30,9 +30,33 @@ $logoImageUrl = $identity['logo_image_url'] === ''
     ? ''
     : (str_starts_with($identity['logo_image_url'], '/') ? base_url(ltrim($identity['logo_image_url'], '/')) : $identity['logo_image_url']);
 
-$navigation = config('Navigation');
-$navLinks = $navigation->links;
-$navigationGroups = $navigation->groups;
+$navigation = [
+    'links' => [
+        ['title' => 'Berita', 'path' => 'berita'],
+        ['title' => 'PPID', 'path' => 'ppid'],
+    ],
+    'groups' => [
+        [
+            'title' => 'Profil Sekolah',
+            'children' => [
+                ['title' => 'Visi, Misi & Tujuan', 'path' => 'visi-misi-tujuan'],
+                ['title' => 'Sejarah & Tugas Fungsi', 'path' => 'sejarah-tugas-fungsi'],
+                ['title' => 'Struktur Organisasi & Profil Pimpinan', 'path' => 'struktur-organisasi'],
+                ['title' => 'Akreditasi & Prestasi Sekolah', 'path' => 'akreditasi-prestasi-sekolah'],
+            ],
+        ],
+        [
+            'title' => 'Program Keahlian',
+            'children' => [
+                ['title' => 'Teknik Kimia Industri', 'path' => 'keahlian/teknik-kimia-industri'],
+                ['title' => 'Analisis Pengujian Laboratorium', 'path' => 'keahlian/analisis-pengujian-laboratorium'],
+                ['title' => 'Teknik Mekanik Industri', 'path' => 'keahlian/teknik-mekanik-industri'],
+            ],
+        ],
+    ],
+];
+$navLinks = $navigation['links'];
+$navigationGroups = $navigation['groups'];
 
 $full = ($title ?? ($identity['school_name'] . ' ' . $identity['location_name'])) . (($home ?? false) ? ' | Mencetak Generasi Unggul Teknologi Industri' : ' | ' . $identity['school_name'] . ' ' . $identity['location_name']);
 $desc = $desc ?? 'SMK SMTI Banda Aceh membekali siswa dengan kompetensi teknologi industri, karakter profesional, dan pengalaman praktik nyata.';
@@ -75,7 +99,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=20') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=21') ?>">
 </head>
 <body style="--kmp-navy: <?= esc($identity['primary_color']) ?>; --blue: <?= esc($identity['primary_color']) ?>; --green: <?= esc($identity['accent_color']) ?>;">
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
@@ -99,7 +123,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
     <ul id="navMenu">
       <li><a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>">Beranda</a></li>
       <?php foreach ($navLinks as $p): ?>
-        <li><a href="<?= base_url($p['path']) ?>" class="<?= $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a></li>
+        <li><a href="<?= base_url($p['path']) ?>" class="<?= $currentUri === $p['path'] ? 'active' : '' ?>"><?= esc($p['title']) ?></a></li>
       <?php endforeach; ?>
       <?php foreach ($navigationGroups as $groupIndex => $group): ?>
       <?php $groupId = 'navigationSubmenu' . $groupIndex; ?>
@@ -129,7 +153,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 
 <footer>
   <span>&copy; <?= date('Y') ?> <?= esc($identity['school_name'] . ' ' . $identity['location_name']) ?> &middot; Kementerian Perindustrian RI.</span>
-  <span><a href="<?= base_url('galeri') ?>">Galeri</a> &middot; <a href="<?= base_url('struktur-organisasi') ?>">Profil SDM</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navLinks as $p): ?> &middot; <a href="<?= base_url($p['path']) ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a><?php endforeach; ?></span>
+  <span><a href="<?= base_url('galeri') ?>">Galeri</a> &middot; <a href="<?= base_url('struktur-organisasi') ?>">Profil SDM</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navLinks as $p): ?> &middot; <a href="<?= base_url($p['path']) ?>"><?= esc($p['title']) ?></a><?php endforeach; ?></span>
   <span><?= esc($identity['location_name']) ?> &middot; Indonesia</span>
 </footer>
 
@@ -156,7 +180,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
     <div class="sheet-list">
       <a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>"><span class="si"><?= $svg('home') ?></span>Beranda<?= $svg('arrow', 'go') ?></a>
       <?php foreach ($navLinks as $p): ?>
-        <a href="<?= base_url($p['path']) ?>" class="<?= $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><span class="si"><?= $svg('doc') ?></span><?= esc($p['title']) ?><?= $svg('arrow', 'go') ?></a>
+        <a href="<?= base_url($p['path']) ?>" class="<?= $currentUri === $p['path'] ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span><?= esc($p['title']) ?><?= $svg('arrow', 'go') ?></a>
       <?php endforeach; ?>
       <a href="<?= base_url('galeri') ?>" class="<?= $isGallery ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span>Galeri Kegiatan<?= $svg('arrow', 'go') ?></a>
       <?php foreach ($navigationGroups as $group): ?>
@@ -174,5 +198,5 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-<script src="<?= base_url('assets/js/site.js?v=11') ?>"></script>
+<script src="<?= base_url('assets/js/site.js?v=12') ?>"></script>
 </body></html>

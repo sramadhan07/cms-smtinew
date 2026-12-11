@@ -151,36 +151,6 @@
     goNewsPage(1, false);
   }
 
-  // Menu desktop
-  var ul = d.getElementById('navMenu');
-  if (ul) {
-    var dropdownButtons = [].slice.call(ul.querySelectorAll('button.nav-dropdown-toggle'));
-    var closeDropdowns = function () {
-      dropdownButtons.forEach(function (button) {
-        button.closest('.nav-dropdown').classList.remove('open');
-        button.setAttribute('aria-expanded', 'false');
-      });
-      ul.closest('.nav-center').classList.remove('nav-dropdown-open');
-    };
-    dropdownButtons.forEach(function (button) {
-      button.addEventListener('click', function () {
-        var item = button.closest('.nav-dropdown'), opening = !item.classList.contains('open');
-        closeDropdowns();
-        if (opening) {
-          item.classList.add('open');
-          button.setAttribute('aria-expanded', 'true');
-          ul.closest('.nav-center').classList.add('nav-dropdown-open');
-        }
-      });
-    });
-    d.addEventListener('click', function (event) {
-      if (!ul.contains(event.target)) closeDropdowns();
-    });
-    d.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeDropdowns();
-    });
-  }
-
   // Bottom sheet menu (mobile)
   var sh = d.getElementById('sheet'), op = d.getElementById('sheetOpen'), pn = d.getElementById('sheetPanel'), gr = d.getElementById('sheetGrab');
   if (sh && op) {
