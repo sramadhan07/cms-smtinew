@@ -42,7 +42,6 @@ $M = [
     ],
     'Tampilan & Navigasi' => [
         ['Hero Slider', 'card-image', 'admin/appearance/slides', 'appearance.view'],
-        ['Menu Navigasi', 'list-nested', 'admin/navigation', 'navigation.view'],
         ['Identitas Visual', 'palette', 'admin/appearance/identity', 'appearance.view'],
     ],
     'Interaksi & SEO' => [
