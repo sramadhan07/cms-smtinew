@@ -10,6 +10,14 @@ class Navigation extends BaseController
 {
     public function index()
     {
+        if (! $this->navigationTableExists()) {
+            return view('admin/appearance/navigation', [
+                'title' => 'Menu Navigasi',
+                'items' => [],
+                'migrationRequired' => true,
+            ]);
+        }
+
         $rows = db_connect()->table('navigation_items n')
             ->select('n.*, p.label AS parent_label')
             ->join('navigation_items p', 'p.id = n.parent_id', 'left')
@@ -34,11 +42,16 @@ class Navigation extends BaseController
         return view('admin/appearance/navigation', [
             'title' => 'Menu Navigasi',
             'items' => array_values($items),
+            'migrationRequired' => false,
         ]);
     }
 
     public function create()
     {
+        if (! $this->navigationTableExists()) {
+            return redirect()->to('/admin/navigation')->with('error', 'Tabel navigasi belum tersedia. Jalankan migrasi database terlebih dahulu.');
+        }
+
         return view('admin/appearance/navigation_form', [
             'title' => 'Tambah Menu',
             'item' => null,
@@ -48,6 +61,10 @@ class Navigation extends BaseController
 
     public function edit(int $id)
     {
+        if (! $this->navigationTableExists()) {
+            return redirect()->to('/admin/navigation')->with('error', 'Tabel navigasi belum tersedia. Jalankan migrasi database terlebih dahulu.');
+        }
+
         $item = db_connect()->table('navigation_items')->where('id', $id)->get()->getRowArray();
         if (! $item) {
             throw PageNotFoundException::forPageNotFound();
@@ -62,6 +79,10 @@ class Navigation extends BaseController
 
     public function store()
     {
+        if (! $this->navigationTableExists()) {
+            return redirect()->to('/admin/navigation')->with('error', 'Tabel navigasi belum tersedia. Jalankan migrasi database terlebih dahulu.');
+        }
+
         if (! $this->validateItem()) {
             return redirect()->back()->withInput()->with('error', $this->validationMessage());
         }
@@ -82,6 +103,10 @@ class Navigation extends BaseController
 
     public function update(int $id)
     {
+        if (! $this->navigationTableExists()) {
+            return redirect()->to('/admin/navigation')->with('error', 'Tabel navigasi belum tersedia. Jalankan migrasi database terlebih dahulu.');
+        }
+
         $db = db_connect();
         $item = $db->table('navigation_items')->where('id', $id)->get()->getRowArray();
         if (! $item) {
@@ -107,6 +132,10 @@ class Navigation extends BaseController
 
     public function delete(int $id)
     {
+        if (! $this->navigationTableExists()) {
+            return redirect()->to('/admin/navigation')->with('error', 'Tabel navigasi belum tersedia. Jalankan migrasi database terlebih dahulu.');
+        }
+
         $db = db_connect();
         $item = $db->table('navigation_items')->where('id', $id)->get()->getRowArray();
         if (! $item) {
@@ -231,5 +260,10 @@ class Navigation extends BaseController
         $errors = $this->validator->getErrors();
 
         return $errors === [] ? 'Periksa kembali data menu.' : (string) reset($errors);
+    }
+
+    private function navigationTableExists(): bool
+    {
+        return db_connect()->tableExists('navigation_items');
     }
 }

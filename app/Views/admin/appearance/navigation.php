@@ -12,7 +12,9 @@
 </div>
 
 <?php if (! $items): ?>
-    <div class="card p-4 text-center text-muted">Belum ada menu navigasi.</div>
+    <div class="card p-4 text-center <?= $migrationRequired ? 'text-danger' : 'text-muted' ?>">
+        <?= $migrationRequired ? 'Tabel navigasi belum tersedia. Jalankan migrasi database terlebih dahulu.' : 'Belum ada menu navigasi.' ?>
+    </div>
 <?php else: ?>
     <div class="table-responsive card">
         <table class="table table-hover align-middle mb-0">
