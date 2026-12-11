@@ -104,34 +104,22 @@ main, header, footer, section { position: relative; z-index: 2; }
 .logo-sub strong { font-size: .98rem; font-weight: 800; letter-spacing: .03em; color: var(--kmp-navy); }
 .logo-sub span { font-size: .66rem; font-weight: 700; letter-spacing: .26em; color: var(--green); }
 
-/* ---------- MENU DESKTOP ---------- */
+/* ---------- MENU KAPSUL (desktop) ---------- */
 #navMenu {
-  position: relative; display: flex; width: max-content; gap: .1rem; margin: 0 auto; padding: 0; list-style: none;
+  position: relative; display: flex; width: max-content; gap: .2rem; margin: 0 auto; padding: .32rem; list-style: none;
+  background: rgba(0, 51, 102, .045); border: 1px solid rgba(0, 102, 178, .14); border-radius: 99px;
 }
 #navMenu li { list-style: none; }
 #navMenu > li > a,
 #navMenu > li > button.nav-dropdown-toggle {
-  position: relative; display: block; padding: .72rem .85rem;
-  font-size: .88rem; font-weight: 600; color: var(--mut); white-space: nowrap;
-  transition: color .2s;
+  position: relative; z-index: 1; display: block; padding: .58rem 1.3rem; border-radius: 99px;
+  font-size: .9rem; font-weight: 700; color: var(--mut); white-space: nowrap;
+  transition: color .3s, background .3s;
 }
-#navMenu > li > a::after,
-#navMenu > li > button.nav-dropdown-toggle::after {
-  content: ""; position: absolute; right: .85rem; bottom: .35rem; left: .85rem; height: 2px;
-  background: var(--green); transform: scaleX(0); transform-origin: center; transition: transform .2s;
-}
-#navMenu > li > a:hover,
-#navMenu > li > button.nav-dropdown-toggle:hover,
-#navMenu > li > a:focus-visible,
-#navMenu > li > button.nav-dropdown-toggle:focus-visible { color: var(--blue); }
-#navMenu > li > a.active,
-#navMenu > li > button.nav-dropdown-toggle.active { color: var(--kmp-navy); }
-#navMenu > li > a.active::after,
-#navMenu > li > button.nav-dropdown-toggle.active::after,
-#navMenu > li > a:hover::after,
-#navMenu > li > button.nav-dropdown-toggle:hover::after,
-#navMenu > li > a:focus-visible::after,
-#navMenu > li > button.nav-dropdown-toggle:focus-visible::after { transform: scaleX(1); }
+body:not(.js) #navMenu > li > a:hover,
+body:not(.js) #navMenu > li > button.nav-dropdown-toggle:hover { background: var(--sky); color: var(--blue); }
+body:not(.js) #navMenu > li > a.active,
+body:not(.js) #navMenu > li > button.nav-dropdown-toggle.active { background: linear-gradient(135deg, var(--kmp-navy), var(--blue)); color: #fff; }
 #navMenu > li > button.nav-dropdown-toggle {
   border: 0;
   background: transparent;
@@ -173,6 +161,18 @@ main, header, footer, section { position: relative; z-index: 2; }
   background: var(--sky);
   color: var(--kmp-navy);
 }
+.nav-pill-indicator {
+  position: absolute; z-index: 0; top: .32rem; bottom: .32rem; left: 0; width: 0; border-radius: 99px; pointer-events: none;
+  background: linear-gradient(135deg, var(--kmp-navy), var(--blue)); opacity: 0;
+  box-shadow: 0 8px 20px -6px rgba(0, 102, 178, .55);
+  transition: transform .45s cubic-bezier(.34, 1.4, .5, 1), width .45s cubic-bezier(.34, 1.4, .5, 1), background .35s, box-shadow .35s, opacity .25s;
+}
+.nav-pill-indicator.hv {
+  background: linear-gradient(135deg, var(--green), var(--emerald));
+  box-shadow: 0 8px 20px -6px rgba(16, 185, 129, .6);
+}
+.js #navMenu > li > a.lit,
+.js #navMenu > li > button.nav-dropdown-toggle.lit { color: #fff; }
 
 /* ---------- TOMBOL SPMB (animasi) ---------- */
 .nav-right { justify-self: end; display: flex; align-items: center; gap: .8rem; }

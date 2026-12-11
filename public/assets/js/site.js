@@ -151,6 +151,60 @@
     goNewsPage(1, false);
   }
 
+  // Menu kapsul: pill meluncur
+  var ul = d.getElementById('navMenu'), ind = d.getElementById('navIndicator');
+  if (ul && ind) {
+    var links = [].slice.call(ul.querySelectorAll(':scope > li > a, :scope > li > button.nav-dropdown-toggle'));
+    var act = ul.querySelector(':scope > li > a.active, :scope > li > button.active');
+    var dropdownButtons = [].slice.call(ul.querySelectorAll('button.nav-dropdown-toggle'));
+    var closeDropdowns = function () {
+      dropdownButtons.forEach(function (button) {
+        button.closest('.nav-dropdown').classList.remove('open');
+        button.setAttribute('aria-expanded', 'false');
+      });
+      ul.closest('.nav-center').classList.remove('nav-dropdown-open');
+    };
+    var go = function (a, h) {
+      if (!a) {
+        ind.style.opacity = 0;
+        links.forEach(function (l) { l.classList.remove('lit'); });
+        return;
+      }
+      ind.style.width = a.offsetWidth + 'px';
+      ind.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+      ind.style.opacity = 1;
+      ind.classList.toggle('hv', !!h && a !== act);
+      links.forEach(function (l) { l.classList.toggle('lit', l === a); });
+    };
+    var rest = function () { go(act, false); };
+    links.forEach(function (a) {
+      a.addEventListener('mouseenter', function () { go(a, true); });
+      a.addEventListener('focus', function () { go(a, true); });
+      a.addEventListener('blur', rest);
+    });
+    ul.addEventListener('mouseleave', rest);
+    ind.style.transition = 'none'; rest(); ind.offsetWidth; ind.style.transition = '';
+    addEventListener('resize', function () { ind.style.transition = 'none'; rest(); ind.offsetWidth; ind.style.transition = ''; });
+    d.fonts && d.fonts.ready && d.fonts.ready.then(function () { ind.style.transition = 'none'; rest(); ind.offsetWidth; ind.style.transition = ''; });
+    dropdownButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = button.closest('.nav-dropdown'), opening = !item.classList.contains('open');
+        closeDropdowns();
+        if (opening) {
+          item.classList.add('open');
+          button.setAttribute('aria-expanded', 'true');
+          ul.closest('.nav-center').classList.add('nav-dropdown-open');
+        }
+      });
+    });
+    d.addEventListener('click', function (event) {
+      if (!ul.contains(event.target)) closeDropdowns();
+    });
+    d.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeDropdowns();
+    });
+  }
+
   // Bottom sheet menu (mobile)
   var sh = d.getElementById('sheet'), op = d.getElementById('sheetOpen'), pn = d.getElementById('sheetPanel'), gr = d.getElementById('sheetGrab');
   if (sh && op) {

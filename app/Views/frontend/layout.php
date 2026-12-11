@@ -30,33 +30,114 @@ $logoImageUrl = $identity['logo_image_url'] === ''
     ? ''
     : (str_starts_with($identity['logo_image_url'], '/') ? base_url(ltrim($identity['logo_image_url'], '/')) : $identity['logo_image_url']);
 
-$navigation = [
-    'links' => [
-        ['title' => 'Berita', 'path' => 'berita'],
-        ['title' => 'PPID', 'path' => 'ppid'],
-    ],
-    'groups' => [
-        [
-            'title' => 'Profil Sekolah',
-            'children' => [
-                ['title' => 'Visi, Misi & Tujuan', 'path' => 'visi-misi-tujuan'],
-                ['title' => 'Sejarah & Tugas Fungsi', 'path' => 'sejarah-tugas-fungsi'],
-                ['title' => 'Struktur Organisasi & Profil Pimpinan', 'path' => 'struktur-organisasi'],
-                ['title' => 'Akreditasi & Prestasi Sekolah', 'path' => 'akreditasi-prestasi-sekolah'],
+$navLinks = [];
+$navigationGroups = [];
+$hasConfiguredNavigation = false;
+$resolveNavigationUrl = static function (string $url): ?string {
+    if (preg_match('#^https://#i', $url) || preg_match('/^#(?:[A-Za-z0-9_-]+)?$/', $url)) {
+        return $url;
+    }
+    if (preg_match('#^/(?!/)[A-Za-z0-9/_?=&%.-]*$#', $url)) {
+        return base_url(ltrim($url, '/'));
+    }
+
+    return null;
+};
+try {
+    $db = db_connect();
+    $hasConfiguredNavigation = false;
+    if ($db->tableExists('navigation_items')) {
+        $hasConfiguredNavigation = $db->table('navigation_items')->select('id')->limit(1)->get()->getRowArray() !== null;
+        if ($hasConfiguredNavigation) {
+            $fields = $db->getFieldNames('navigation_items');
+            $hasParentColumn = in_array('parent_id', $fields, true);
+            $customLinks = $db->table('navigation_items')
+                ->where('status', 'publish')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->getResultArray();
+            $itemsById = [];
+            foreach ($customLinks as $link) {
+                if ($hasParentColumn && $link['parent_id'] !== null) {
+                    continue;
+                }
+                $href = $resolveNavigationUrl(trim((string) $link['url']));
+                if ($href === null) {
+                    continue;
+                }
+                $itemsById[(int) $link['id']] = [
+                    'title' => $link['label'],
+                    'href' => $href,
+                    'target_blank' => (int) $link['target_blank'] === 1,
+                    'path' => str_starts_with($link['url'], '/') ? trim((string) parse_url($link['url'], PHP_URL_PATH), '/') : '',
+                    'children' => [],
+                ];
+            }
+            if ($hasParentColumn) {
+                foreach ($customLinks as $link) {
+                    $parentId = (int) ($link['parent_id'] ?? 0);
+                    if ($parentId === 0 || ! isset($itemsById[$parentId])) {
+                        continue;
+                    }
+                    $href = $resolveNavigationUrl(trim((string) $link['url']));
+                    if ($href === null) {
+                        continue;
+                    }
+                    $itemsById[$parentId]['children'][] = [
+                        'title' => $link['label'],
+                        'href' => $href,
+                        'target_blank' => (int) $link['target_blank'] === 1,
+                        'path' => str_starts_with($link['url'], '/') ? trim((string) parse_url($link['url'], PHP_URL_PATH), '/') : '',
+                    ];
+                }
+            }
+            foreach ($itemsById as $item) {
+                if ($item['children'] !== []) {
+                    $navigationGroups[] = $item;
+                } else {
+                    $navLinks[] = $item;
+                }
+            }
+        }
+    }
+    if (! $hasConfiguredNavigation && $db->tableExists('pages')) {
+        $now = date('Y-m-d H:i:s');
+        $navPages = $db->table('pages')->select('title, slug')->where('status', 'publish')->where('parent_id', null)
+            ->where('published_at <=', $now)->orderBy('sort_order')->orderBy('title')->limit(5)->get()->getResultArray();
+        foreach ($navPages as $page) {
+            $navLinks[] = [
+                'title' => $page['title'],
+                'href' => base_url($page['slug']),
+                'target_blank' => false,
+                'path' => trim($page['slug'], '/'),
+            ];
+        }
+    }
+    if (! $hasConfiguredNavigation) {
+        $navigationGroups = [
+            [
+                'title' => 'Profil Sekolah',
+                'children' => [
+                    ['title' => 'Visi, Misi & Tujuan', 'href' => base_url('visi-misi-tujuan'), 'target_blank' => false, 'path' => 'visi-misi-tujuan'],
+                    ['title' => 'Sejarah & Tugas Fungsi', 'href' => base_url('sejarah-tugas-fungsi'), 'target_blank' => false, 'path' => 'sejarah-tugas-fungsi'],
+                    ['title' => 'Struktur Organisasi & Profil Pimpinan', 'href' => base_url('struktur-organisasi'), 'target_blank' => false, 'path' => 'struktur-organisasi'],
+                    ['title' => 'Akreditasi & Prestasi Sekolah', 'href' => base_url('akreditasi-prestasi-sekolah'), 'target_blank' => false, 'path' => 'akreditasi-prestasi-sekolah'],
+                ],
             ],
-        ],
-        [
-            'title' => 'Program Keahlian',
-            'children' => [
-                ['title' => 'Teknik Kimia Industri', 'path' => 'keahlian/teknik-kimia-industri'],
-                ['title' => 'Analisis Pengujian Laboratorium', 'path' => 'keahlian/analisis-pengujian-laboratorium'],
-                ['title' => 'Teknik Mekanik Industri', 'path' => 'keahlian/teknik-mekanik-industri'],
+            [
+                'title' => 'Program Keahlian',
+                'children' => [
+                    ['title' => 'Teknik Kimia Industri', 'href' => base_url('keahlian/teknik-kimia-industri'), 'target_blank' => false, 'path' => 'keahlian/teknik-kimia-industri'],
+                    ['title' => 'Analisis Pengujian Laboratorium', 'href' => base_url('keahlian/analisis-pengujian-laboratorium'), 'target_blank' => false, 'path' => 'keahlian/analisis-pengujian-laboratorium'],
+                    ['title' => 'Teknik Mekanik Industri', 'href' => base_url('keahlian/teknik-mekanik-industri'), 'target_blank' => false, 'path' => 'keahlian/teknik-mekanik-industri'],
+                ],
             ],
-        ],
-    ],
-];
-$navLinks = $navigation['links'];
-$navigationGroups = $navigation['groups'];
+        ];
+    }
+} catch (\Throwable $e) {
+    log_message('warning', 'Public navigation links could not be loaded: {0}', [$e->getMessage()]);
+}
 
 $full = ($title ?? ($identity['school_name'] . ' ' . $identity['location_name'])) . (($home ?? false) ? ' | Mencetak Generasi Unggul Teknologi Industri' : ' | ' . $identity['school_name'] . ' ' . $identity['location_name']);
 $desc = $desc ?? 'SMK SMTI Banda Aceh membekali siswa dengan kompetensi teknologi industri, karakter profesional, dan pengalaman praktik nyata.';
@@ -99,7 +180,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=21') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/site.css?v=19') ?>">
 </head>
 <body style="--kmp-navy: <?= esc($identity['primary_color']) ?>; --blue: <?= esc($identity['primary_color']) ?>; --green: <?= esc($identity['accent_color']) ?>;">
 <?php if ($preloader ?? false): ?><div id="pre"><div><b>SMTI</b><span></span></div></div><?php endif; ?>
@@ -118,24 +199,27 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
     </div>
   </a>
 
-  <!-- TENGAH: Menu desktop -->
+  <!-- TENGAH: Kapsul menu (desktop) dengan sliding pill -->
   <div class="nav-center">
     <ul id="navMenu">
+      <li class="nav-pill-indicator" id="navIndicator" aria-hidden="true"></li>
       <li><a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>">Beranda</a></li>
       <?php foreach ($navLinks as $p): ?>
-        <li><a href="<?= base_url($p['path']) ?>" class="<?= $currentUri === $p['path'] ? 'active' : '' ?>"><?= esc($p['title']) ?></a></li>
+        <li><a href="<?= esc($p['href']) ?>" class="<?= $p['path'] !== '' && $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a></li>
       <?php endforeach; ?>
+      <li><a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>">Berita</a></li>
       <?php foreach ($navigationGroups as $groupIndex => $group): ?>
       <?php $groupId = 'navigationSubmenu' . $groupIndex; ?>
       <li class="nav-dropdown">
         <button type="button" class="nav-dropdown-toggle<?= $isNavigationGroupActive($group) ? ' active' : '' ?>" aria-expanded="false" aria-controls="<?= esc($groupId) ?>"><?= esc($group['title']) ?> <span aria-hidden="true">⌄</span></button>
         <ul class="nav-dropdown-panel" id="<?= esc($groupId) ?>" aria-label="<?= esc('Submenu ' . $group['title']) ?>">
           <?php foreach ($group['children'] as $child): ?>
-            <li><a href="<?= base_url($child['path']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"><?= esc($child['title']) ?></a></li>
+            <li><a href="<?= esc($child['href']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a></li>
           <?php endforeach; ?>
         </ul>
       </li>
       <?php endforeach; ?>
+      <li><a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>">PPID</a></li>
     </ul>
   </div>
 
@@ -153,7 +237,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
 
 <footer>
   <span>&copy; <?= date('Y') ?> <?= esc($identity['school_name'] . ' ' . $identity['location_name']) ?> &middot; Kementerian Perindustrian RI.</span>
-  <span><a href="<?= base_url('galeri') ?>">Galeri</a> &middot; <a href="<?= base_url('struktur-organisasi') ?>">Profil SDM</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navLinks as $p): ?> &middot; <a href="<?= base_url($p['path']) ?>"><?= esc($p['title']) ?></a><?php endforeach; ?></span>
+  <span><a href="<?= base_url('berita') ?>">Berita</a> &middot; <a href="<?= base_url('galeri') ?>">Galeri</a> &middot; <a href="<?= base_url('struktur-organisasi') ?>">Profil SDM</a> &middot; <a href="<?= base_url('ppid') ?>">PPID</a> &middot; <a href="<?= base_url('spmb') ?>">SPMB</a><?php foreach ($navLinks as $p): ?> &middot; <a href="<?= esc($p['href']) ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($p['title']) ?></a><?php endforeach; ?></span>
   <span><?= esc($identity['location_name']) ?> &middot; Indonesia</span>
 </footer>
 
@@ -180,16 +264,18 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
     <div class="sheet-list">
       <a href="<?= base_url() ?>" class="<?= $isHome ? 'active' : '' ?>"><span class="si"><?= $svg('home') ?></span>Beranda<?= $svg('arrow', 'go') ?></a>
       <?php foreach ($navLinks as $p): ?>
-        <a href="<?= base_url($p['path']) ?>" class="<?= $currentUri === $p['path'] ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span><?= esc($p['title']) ?><?= $svg('arrow', 'go') ?></a>
+        <a href="<?= esc($p['href']) ?>" class="<?= $p['path'] !== '' && $currentUri === $p['path'] ? 'active' : '' ?>"<?= $p['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><span class="si"><?= $svg('doc') ?></span><?= esc($p['title']) ?><?= $svg('arrow', 'go') ?></a>
       <?php endforeach; ?>
+      <a href="<?= base_url('berita') ?>" class="<?= $isNews ? 'active' : '' ?>"><span class="si"><?= $svg('news') ?></span>Berita<?= $svg('arrow', 'go') ?></a>
       <a href="<?= base_url('galeri') ?>" class="<?= $isGallery ? 'active' : '' ?>"><span class="si"><?= $svg('doc') ?></span>Galeri Kegiatan<?= $svg('arrow', 'go') ?></a>
       <?php foreach ($navigationGroups as $group): ?>
         <details class="sheet-group" <?= $isNavigationGroupActive($group) ? 'open' : '' ?>>
           <summary><span class="si"><?= $svg($group['title'] === 'Profil Sekolah' ? 'info' : ($group['title'] === 'Program Keahlian' ? 'spmb' : 'doc')) ?></span><?= esc($group['title']) ?><span class="sheet-chevron" aria-hidden="true">⌄</span></summary>
           <div class="sheet-submenu">
             <?php foreach ($group['children'] as $child): ?>
-              <a href="<?= base_url($child['path']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>><?= esc($child['title']) ?></a>
+              <a href="<?= esc($child['href']) ?>" class="<?= $isNavigationPathActive($child['path']) ? 'active' : '' ?>"<?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a>
             <?php endforeach; ?>
+            <a href="<?= base_url('ppid') ?>" class="<?= $isPpid ? 'active' : '' ?>"><span class="si"><?= $svg('info') ?></span>Layanan PPID<?= $svg('arrow', 'go') ?></a>
           </div>
         </details>
       <?php endforeach; ?>
@@ -198,5 +284,5 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-<script src="<?= base_url('assets/js/site.js?v=12') ?>"></script>
+<script src="<?= base_url('assets/js/site.js?v=10') ?>"></script>
 </body></html>
