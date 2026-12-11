@@ -116,7 +116,7 @@ $isGallery = str_starts_with($currentUri, 'galeri');
 $isNavigationPathActive = static fn (string $path): bool => $path !== ''
     && ($currentUri === $path || str_starts_with($currentUri, $path . '/'));
 $isNavigationGroupActive = static function (array $group) use ($isNavigationPathActive): bool {
-    foreach ($group['children'] as $child) {
+    foreach ($group['children'] ?? [] as $child) {
         if ($isNavigationPathActive($child['path'])) {
             return true;
         }
@@ -143,6 +143,7 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
     <ul id="navMenu">
       <li class="nav-pill-indicator" id="navIndicator" aria-hidden="true"></li>
       <?php foreach ($navLinks as $link): ?>
+        <?php if ($link['path'] === 'spmb') continue; ?>
         <?php $isLinkActive = $link['path'] === '' ? $isHome : $isNavigationPathActive($link['path']); ?>
         <li><a href="<?= esc($link['href']) ?>" class="<?= $isLinkActive ? 'active' : '' ?>"<?= $isLinkActive ? ' aria-current="page"' : '' ?><?= $link['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($link['title']) ?></a></li>
       <?php endforeach; ?>
@@ -153,9 +154,9 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
             <?= esc($group['title']) ?> <span aria-hidden="true">⌄</span>
           </button>
           <ul class="nav-dropdown-panel" id="<?= esc($groupId) ?>" aria-label="<?= esc('Submenu ' . $group['title']) ?>">
-            <?php foreach ($group['children'] as $child): ?>
+            <?php foreach ($group['children'] ?? [] as $child): ?>
               <?php $isChildActive = $isNavigationPathActive($child['path']); ?>
-              <li><a href="<?= esc($child['href']) ?>" class="<?= $isChildActive ? 'active' : '' ?>"<?= $isChildActive ? ' aria-current="page"' : '' ?><?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a></li>
+              <li><a href="<?= esc($child['href']) ?>" class="<?= $isChildActive ? 'active' : '' ?>"<?= $isChildActive ? ' aria-current="page"' : '' ?><?= ($child['target_blank'] ?? false) ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a></li>
             <?php endforeach; ?>
           </ul>
         </li>
@@ -209,9 +210,9 @@ $isNavigationGroupActive = static function (array $group) use ($isNavigationPath
         <details class="sheet-group" <?= $isNavigationGroupActive($group) ? 'open' : '' ?>>
           <summary><span class="si"><?= $svg($group['title'] === 'Profil Sekolah' ? 'info' : ($group['title'] === 'Program Keahlian' ? 'spmb' : 'doc')) ?></span><?= esc($group['title']) ?><span class="sheet-chevron" aria-hidden="true">⌄</span></summary>
           <div class="sheet-submenu">
-            <?php foreach ($group['children'] as $child): ?>
+            <?php foreach ($group['children'] ?? [] as $child): ?>
               <?php $isChildActive = $isNavigationPathActive($child['path']); ?>
-              <a href="<?= esc($child['href']) ?>" class="<?= $isChildActive ? 'active' : '' ?>"<?= $isChildActive ? ' aria-current="page"' : '' ?><?= $child['target_blank'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a>
+              <a href="<?= esc($child['href']) ?>" class="<?= $isChildActive ? 'active' : '' ?>"<?= $isChildActive ? ' aria-current="page"' : '' ?><?= ($child['target_blank'] ?? false) ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= esc($child['title']) ?></a>
             <?php endforeach; ?>
           </div>
         </details>
