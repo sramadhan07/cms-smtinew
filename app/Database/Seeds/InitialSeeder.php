@@ -33,7 +33,7 @@ class InitialSeeder extends Seeder
         // 2. Permission: modul x tindakan
         $modules = [
             'dashboard', 'posts', 'pages', 'announcements', 'events', 'achievements',
-            'media', 'school_profile', 'appearance', 'navigation', 'services',
+            'media', 'school_profile', 'appearance', 'services',
             'ppid', 'seo', 'statistics', 'users', 'notifications', 'logs', 'backup', 'settings',
         ];
         $actions = ['view', 'create', 'edit', 'delete', 'publish', 'approve', 'export', 'manage'];
@@ -59,7 +59,7 @@ class InitialSeeder extends Seeder
 
         // Pengelola/Editor: hanya modul konten
         $editorId = $this->db->table('roles')->where('slug', 'editor')->get()->getRow()->id;
-        $content  = ['posts', 'pages', 'announcements', 'events', 'achievements', 'media', 'school_profile', 'navigation', 'services', 'ppid', 'seo'];
+        $content  = ['posts', 'pages', 'announcements', 'events', 'achievements', 'media', 'school_profile', 'services', 'ppid', 'seo'];
         $okActs   = ['view', 'create', 'edit', 'delete', 'publish'];
         $okExtra  = ['dashboard.view', 'statistics.view', 'notifications.view'];
         foreach ($this->db->table('permissions')->get()->getResult() as $p) {

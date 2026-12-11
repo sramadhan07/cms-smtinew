@@ -99,24 +99,24 @@ main, header, footer, section { position: relative; z-index: 2; }
 .logo-sub strong { font-size: .98rem; font-weight: 800; letter-spacing: .03em; color: var(--kmp-navy); }
 .logo-sub span { font-size: .66rem; font-weight: 700; letter-spacing: .26em; color: var(--green); }
 
-/* ---------- NAV-PILLS BOOTSTRAP (desktop) ---------- */
+/* ---------- MENU FLAT (desktop) ---------- */
 #navMenu {
-  position: relative; display: flex; width: 100%; justify-content: center; gap: .18rem; margin: 0 auto; padding: .25rem; list-style: none;
+  position: relative; display: flex; width: 100%; justify-content: center; gap: .08rem; margin: 0 auto; padding: 0; list-style: none;
   background: transparent; border: 0; border-radius: .5rem;
 }
 #navMenu li { list-style: none; }
 #navMenu > li > a,
 #navMenu > li > button.nav-dropdown-toggle {
-  position: relative; z-index: 1; display: block; padding: .62rem .82rem; border-radius: .45rem;
+  position: relative; z-index: 1; display: block; padding: .72rem .78rem;
   font-size: .86rem; font-weight: 800; color: var(--mut); white-space: nowrap;
-  transition: color .2s ease, background-color .2s ease, box-shadow .2s ease;
+  transition: color .2s ease;
 }
 body:not(.js) #navMenu > li > a:hover,
 body:not(.js) #navMenu > li > a:focus-visible,
 body:not(.js) #navMenu > li > button.nav-dropdown-toggle:hover,
-body:not(.js) #navMenu > li > button.nav-dropdown-toggle:focus-visible { background: var(--sky); color: var(--blue); }
+body:not(.js) #navMenu > li > button.nav-dropdown-toggle:focus-visible { color: var(--green); }
 body:not(.js) #navMenu > li > a.active,
-body:not(.js) #navMenu > li > button.nav-dropdown-toggle.active { background: linear-gradient(135deg, var(--kmp-navy), var(--blue)); color: #fff; }
+body:not(.js) #navMenu > li > button.nav-dropdown-toggle.active { color: var(--blue); }
 #navMenu > li > button.nav-dropdown-toggle {
   border: 0;
   background: transparent;
@@ -160,17 +160,17 @@ body:not(.js) #navMenu > li > button.nav-dropdown-toggle.active { background: li
   color: var(--kmp-navy);
 }
 .nav-pill-indicator {
-  position: absolute; z-index: 0; top: .25rem; bottom: .25rem; left: 0; width: 0; border-radius: .45rem; pointer-events: none;
-  background: linear-gradient(135deg, var(--kmp-navy), var(--blue)); opacity: 0;
-  box-shadow: 0 6px 14px -5px rgba(0, 102, 178, .5);
-  transition: transform .45s cubic-bezier(.34, 1.4, .5, 1), width .45s cubic-bezier(.34, 1.4, .5, 1), background .35s, box-shadow .35s, opacity .25s;
+  position: absolute; z-index: 0; bottom: 0; left: 0; width: 0; height: 3px; border-radius: 99px; pointer-events: none;
+  background: var(--blue); opacity: 0;
+  transition: transform .35s var(--ease-smooth), width .35s var(--ease-smooth), background .2s ease, opacity .2s ease;
 }
 .nav-pill-indicator.hv {
-  background: linear-gradient(135deg, var(--green), var(--emerald));
-  box-shadow: 0 6px 14px -5px rgba(16, 185, 129, .55);
+  background: var(--green);
 }
 .js #navMenu > li > a.lit,
-.js #navMenu > li > button.nav-dropdown-toggle.lit { color: #fff; }
+.js #navMenu > li > button.nav-dropdown-toggle.lit { color: var(--green); }
+.js #navMenu > li > a.active.lit,
+.js #navMenu > li > button.nav-dropdown-toggle.active.lit { color: var(--green); }
 
 /* ---------- TOMBOL SPMB (animasi) ---------- */
 .nav-right { justify-self: end; display: flex; align-items: center; gap: .8rem; }

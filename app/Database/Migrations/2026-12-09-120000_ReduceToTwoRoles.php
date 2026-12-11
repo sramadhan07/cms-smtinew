@@ -41,7 +41,7 @@ class ReduceToTwoRoles extends Migration
         }
 
         // Hak akses Pengelola/Editor: konten saja. Pengguna, log, backup, pengaturan, tampilan = Super Admin.
-        $content = ['posts', 'pages', 'announcements', 'events', 'achievements', 'media', 'school_profile', 'navigation', 'services', 'ppid', 'seo'];
+        $content = ['posts', 'pages', 'announcements', 'events', 'achievements', 'media', 'school_profile', 'services', 'ppid', 'seo'];
         $actions = ['view', 'create', 'edit', 'delete', 'publish'];
         $extraOk = ['dashboard.view', 'statistics.view', 'notifications.view'];
 
